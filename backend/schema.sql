@@ -26,7 +26,7 @@ CREATE INDEX idx_ad_campaigns_updated_at ON ad_campaigns(updated_at);
 CREATE TABLE ad_settlement_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   campaign_id INTEGER NOT NULL,
-  event_type VARCHAR(32) NOT NULL CHECK (event_type IN ('quote_created','execution_recorded','settlement_generated','settlement_confirmed')),
+  event_type VARCHAR(32) NOT NULL CHECK (event_type IN ('quote_created','execution_recorded','settlement_generated','settlement_confirmed','settlement_revoked')),
   event_note VARCHAR(500) NOT NULL DEFAULT '',
   amount DECIMAL(14,2) NOT NULL DEFAULT 0 CHECK (amount >= 0),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

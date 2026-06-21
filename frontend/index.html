@@ -121,11 +121,23 @@
           <button type="submit">保存执行</button>
           <button type="button" class="settle-btn">生成结算</button>
           <button type="button" class="confirm-btn">确认结算</button>
+          <button type="button" class="revoke-btn">撤回结算</button>
         </div>
       </form>
       <p class="note"></p>
     </article>
   </template>
+
+  <div id="confirmModal" class="modal-overlay" hidden>
+    <div class="modal-dialog">
+      <h3 class="modal-title">确认撤回结算</h3>
+      <p class="modal-body">确定要撤回该结算吗？撤回后执行数据将恢复可编辑状态，可重新生成结算并确认。</p>
+      <div class="modal-actions">
+        <button type="button" class="modal-cancel">取消</button>
+        <button type="button" class="modal-confirm danger">确认撤回</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

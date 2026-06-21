@@ -38,10 +38,21 @@ type Campaign struct {
 	SettledAt        *time.Time `json:"settledAt,omitempty"`
 }
 
+type SettlementEvent struct {
+	ID         int64     `json:"id"`
+	CampaignID int64     `json:"campaignId"`
+	EventType  string    `json:"eventType"`
+	EventNote  string    `json:"eventNote"`
+	Amount     float64   `json:"amount"`
+	CreatedAt  time.Time `json:"createdAt"`
+}
+
 type Store struct {
-	mu        sync.Mutex
-	NextID    int64      `json:"nextId"`
-	Campaigns []Campaign `json:"campaigns"`
+	mu               sync.Mutex
+	NextID           int64             `json:"nextId"`
+	Campaigns        []Campaign        `json:"campaigns"`
+	NextEventID      int64             `json:"nextEventId"`
+	SettlementEvents []SettlementEvent `json:"settlementEvents"`
 }
 
 type CampaignRequest struct {
@@ -236,6 +247,8 @@ func (s *Store) handleCampaignByID(w http.ResponseWriter, r *http.Request) {
 		s.generateSettlement(w, id)
 	case r.Method == http.MethodPost && action == "confirm":
 		s.confirmSettlement(w, id)
+	case r.Method == http.MethodPost && action == "revoke":
+		s.revokeSettlement(w, id)
 	default:
 		writeJSON(w, http.StatusNotFound, ErrorResponse{Error: "资源不存在"})
 	}
@@ -307,6 +320,7 @@ func (s *Store) generateSettlement(w http.ResponseWriter, id int64) {
 	item.SettlementStatus = "pending"
 	item.Status = "settlement_pending"
 	item.UpdatedAt = time.Now().UTC()
+	s.addEventLocked(id, "settlement_generated", "结算单已生成", item.SettlementAmount)
 	updated := *item
 	err := s.saveLocked()
 	s.mu.Unlock()
@@ -335,11 +349,41 @@ func (s *Store) confirmSettlement(w http.ResponseWriter, id int64) {
 	item.Status = "settled"
 	item.SettledAt = &now
 	item.UpdatedAt = now
+	s.addEventLocked(id, "settlement_confirmed", "结算已确认", item.SettlementAmount)
 	updated := *item
 	err := s.saveLocked()
 	s.mu.Unlock()
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "结算确认保存失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Store) revokeSettlement(w http.ResponseWriter, id int64) {
+	now := time.Now().UTC()
+	s.mu.Lock()
+	item, ok := s.findLocked(id)
+	if !ok {
+		s.mu.Unlock()
+		writeJSON(w, http.StatusNotFound, ErrorResponse{Error: "投放活动不存在"})
+		return
+	}
+	if item.Status != "settled" {
+		s.mu.Unlock()
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "仅已结算活动可撤回"})
+		return
+	}
+	item.SettlementStatus = "pending"
+	item.Status = "settlement_pending"
+	item.SettledAt = nil
+	item.UpdatedAt = now
+	s.addEventLocked(id, "settlement_revoked", "结算已撤回", item.SettlementAmount)
+	updated := *item
+	err := s.saveLocked()
+	s.mu.Unlock()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "结算撤回保存失败"})
 		return
 	}
 	writeJSON(w, http.StatusOK, updated)
@@ -352,6 +396,19 @@ func (s *Store) findLocked(id int64) (*Campaign, bool) {
 		}
 	}
 	return nil, false
+}
+
+func (s *Store) addEventLocked(campaignID int64, eventType, eventNote string, amount float64) {
+	event := SettlementEvent{
+		ID:         s.NextEventID,
+		CampaignID: campaignID,
+		EventType:  eventType,
+		EventNote:  eventNote,
+		Amount:     roundMoney(amount),
+		CreatedAt:  time.Now().UTC(),
+	}
+	s.NextEventID++
+	s.SettlementEvents = append(s.SettlementEvents, event)
 }
 
 func (s *Store) saveLocked() error {
@@ -375,6 +432,18 @@ func (s *Store) ensureNextID() {
 	}
 	if s.NextID < 1 {
 		s.NextID = 1
+	}
+	var maxEventID int64
+	for _, evt := range s.SettlementEvents {
+		if evt.ID > maxEventID {
+			maxEventID = evt.ID
+		}
+	}
+	if s.NextEventID <= maxEventID {
+		s.NextEventID = maxEventID + 1
+	}
+	if s.NextEventID < 1 {
+		s.NextEventID = 1
 	}
 }
 

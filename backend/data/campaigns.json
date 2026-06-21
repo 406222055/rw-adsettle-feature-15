@@ -29,14 +29,57 @@
       "unitPrice": 2.2,
       "quotedQuantity": 30000,
       "quoteAmount": 66000,
-      "executedQuantity": 31500,
-      "executionNote": "超量投放已由客户经理确认。",
-      "settlementAmount": 69300,
+      "executedQuantity": 32000,
+      "executionNote": "?????",
+      "settlementAmount": 70400,
       "settlementStatus": "confirmed",
       "status": "settled",
       "createdAt": "2026-06-17T08:28:09.6747509Z",
-      "updatedAt": "2026-06-20T08:28:09.6747509Z",
-      "settledAt": "2026-06-20T08:28:09.6747509Z"
+      "updatedAt": "2026-06-21T03:54:23.0716726Z",
+      "settledAt": "2026-06-21T03:54:23.0716726Z"
+    }
+  ],
+  "nextEventId": 6,
+  "settlementEvents": [
+    {
+      "id": 1,
+      "campaignId": 2,
+      "eventType": "settlement_revoked",
+      "eventNote": "结算已撤回",
+      "amount": 69300,
+      "createdAt": "2026-06-21T03:50:49.2481541Z"
+    },
+    {
+      "id": 2,
+      "campaignId": 2,
+      "eventType": "settlement_confirmed",
+      "eventNote": "结算已确认",
+      "amount": 69300,
+      "createdAt": "2026-06-21T03:54:22.9015993Z"
+    },
+    {
+      "id": 3,
+      "campaignId": 2,
+      "eventType": "settlement_revoked",
+      "eventNote": "结算已撤回",
+      "amount": 69300,
+      "createdAt": "2026-06-21T03:54:22.9905833Z"
+    },
+    {
+      "id": 4,
+      "campaignId": 2,
+      "eventType": "settlement_generated",
+      "eventNote": "结算单已生成",
+      "amount": 70400,
+      "createdAt": "2026-06-21T03:54:23.0545533Z"
+    },
+    {
+      "id": 5,
+      "campaignId": 2,
+      "eventType": "settlement_confirmed",
+      "eventNote": "结算已确认",
+      "amount": 70400,
+      "createdAt": "2026-06-21T03:54:23.0716726Z"
     }
   ]
 }

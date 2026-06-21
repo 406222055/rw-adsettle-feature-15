@@ -4,6 +4,7 @@ const template = document.querySelector("#campaignTemplate");
 const message = document.querySelector("#message");
 const refreshBtn = document.querySelector("#refreshBtn");
 const quotePreview = document.querySelector("#quotePreview");
+const confirmModal = document.querySelector("#confirmModal");
 const money = new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY" });
 const number = new Intl.NumberFormat("zh-CN");
 
@@ -48,6 +49,40 @@ async function request(path, options = {}) {
 function showMessage(text, isError = false) {
   message.textContent = text;
   message.classList.toggle("error", isError);
+}
+
+function showConfirm(title, body) {
+  return new Promise((resolve) => {
+    const modal = confirmModal;
+    modal.querySelector(".modal-title").textContent = title;
+    modal.querySelector(".modal-body").textContent = body;
+    modal.hidden = false;
+
+    const handleCancel = () => {
+      cleanup();
+      resolve(false);
+    };
+    const handleConfirm = () => {
+      cleanup();
+      resolve(true);
+    };
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        cleanup();
+        resolve(false);
+      }
+    };
+    const cleanup = () => {
+      modal.hidden = true;
+      modal.querySelector(".modal-cancel").removeEventListener("click", handleCancel);
+      modal.querySelector(".modal-confirm").removeEventListener("click", handleConfirm);
+      document.removeEventListener("keydown", handleKey);
+    };
+
+    modal.querySelector(".modal-cancel").addEventListener("click", handleCancel);
+    modal.querySelector(".modal-confirm").addEventListener("click", handleConfirm);
+    document.addEventListener("keydown", handleKey);
+  });
 }
 
 async function loadCampaigns() {
@@ -97,6 +132,7 @@ function renderCampaign(item) {
   executionForm.querySelector("button[type='submit']").disabled = disabled;
   node.querySelector(".settle-btn").disabled = disabled || !item.executedQuantity;
   node.querySelector(".confirm-btn").disabled = item.status !== "settlement_pending";
+  node.querySelector(".revoke-btn").disabled = item.status !== "settled";
 
   executionForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -129,6 +165,21 @@ function renderCampaign(item) {
     try {
       await request(`/api/campaigns/${item.id}/confirm`, { method: "POST", body: "{}" });
       showMessage("结算已确认。");
+      await loadCampaigns();
+    } catch (error) {
+      showMessage(error.message, true);
+    }
+  });
+
+  node.querySelector(".revoke-btn").addEventListener("click", async () => {
+    const ok = await showConfirm(
+      "确认撤回结算",
+      "确定要撤回该结算吗？撤回后执行数据将恢复可编辑状态，可重新生成结算并确认。"
+    );
+    if (!ok) return;
+    try {
+      await request(`/api/campaigns/${item.id}/revoke`, { method: "POST", body: "{}" });
+      showMessage("结算已撤回。");
       await loadCampaigns();
     } catch (error) {
       showMessage(error.message, true);
